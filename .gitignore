@@ -1,0 +1,40 @@
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+
+# Virtual environment — NEVER commit this (it's 6+ GB)
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model files — too large, can always re-download
+models/*.safetensors
+models/*.bin
+models/*.pt
+models/*.gguf
+
+# Cached datasets (gigabytes)
+data/cache/
+data/raw/
+
+# Local test images (keep small public ones, ignore your own)
+data/test_images/*.jpg
+data/test_images/*.png
+!data/test_images/test.jpg
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Weights & Biases logs
+wandb/
+
+# HuggingFace cache (lives outside project but just in case)
+.cache/
