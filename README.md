@@ -1,29 +1,67 @@
-# Multimodal Reasoning + Mechanistic Interpretability
+# Multimodal Reasoning + Interpretability
 
-Training **Qwen3.5-4B** with Group Relative Policy Optimization (GRPO) so it
-learns to produce visible chain-of-thought reasoning over images. Then using
-sparse autoencoders to identify and ablate the specific internal features
-responsible for distinct reasoning behaviors.
+This is my undergrad research project. I'm training Qwen3.5-4B (a small
+open vision-language model) with reinforcement learning so it gets better
+at reasoning through problems that involve images math diagrams, charts,
+geometry. After that, I want to look inside the model with sparse
+autoencoders and find the actual internal features that fire when it
+reasons, then test whether turning them off breaks its reasoning.
 
-## Status
-🚧 **Phase 1 — Baseline evaluation** (Week 1 complete)
+Everything runs on my laptop: an RTX 4060 with 8GB of VRAM. No cloud, no
+paid APIs. Part of the goal is to show how far you can push a 4B model on
+consumer hardware.
 
-## Results so far
+## Current status
 
-| Eval | Setup | Overall | Float | Integer | Text |
-|---|---|---|---|---|---|
-| v1 (50 problems) | max_tokens=1024, strict \boxed{} | 34% | 0% | 45% | 28% |
-| v2 (50 problems) | max_tokens=2048, fallback extraction | **66%** | 100% | 75% | 59% |
+Phase 1 done: working multimodal inference + a solid baseline.
+Next: GRPO training (Phase 2).
 
-In v1, we limited the model to 1024 output tokens and used a very strict \boxed{} answer extraction rule. The model was often reasoning correctly, but many responses got cut off before reaching the final answer or formatting it properly, which led to an artificially low accuracy of 34% — especially for float questions, where accuracy dropped to 0%.  
+## Baseline results (MathVista testmini)
 
-For v2, we increased the output limit to 2048 tokens so the model had more room to fully think through and complete its reasoning. We also added smarter fallback extraction methods like choice_match and last_number to catch valid answers even when the exact boxed format was missing. These changes boosted the overall accuracy from 34% to 66%, showing that the main issue wasn’t the model’s intelligence, but the evaluation pipeline and inference setup itself.
+I evaluated the untrained Qwen3.5-4B first, so I'd have a number to beat.
+
+| Run | Problems | Setup | Accuracy |
+|-----|----------|-------|----------|
+| v1  | 50  | 1024 tokens, strict \boxed{} only | 34% |
+| v2  | 50  | 2048 tokens + fallback extraction | 66% |
+| v3  | 200 | same as v2, crash-proofed         | 63% |
+
+The jump from 34% to 66% wasn't the model getting smarter, it was me fixing my evaluation. In v1 I capped output at 1024 tokens and only accepted answers inside \boxed{}. Problem is, this model thinks a LOT
+before answering, so a lot of responses got cut off mid-reasoning and
+scored as wrong (float questions hit 0% this way). Bumping the token
+limit and adding fallback answer-extraction fixed it.
+
+The v3 run on 200 problems (63%) is my real baseline. About 10% of
+problems still don't produce an extractable answer, so the true number
+is likely a bit higher.
+
+## Hardware
+
+- Honor MagicBook Pro 16 (2024), Core Ultra 7 155H, 32GB RAM
+- RTX 4060 Laptop GPU, 8GB VRAM
+- WSL2 Ubuntu, CUDA 13, PyTorch 2.12
+
 ## Setup
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/multimodal-reasoning-interp.git
+git clone https://github.com/OnlyMrUsman/multimodal-reasoning-interp.git
 cd multimodal-reasoning-interp
 uv venv --python 3.11
 source .venv/bin/activate
 uv pip install torch torchvision
 uv pip install transformers datasets accelerate peft bitsandbytes trl pillow wandb
+```
+
+## Plan
+
+- [x] Environment + multimodal inference working
+- [x] Baseline evaluation (63% on MathVista-200)
+- [ ] GRPO training on a visual-reasoning curriculum
+- [ ] Measure accuracy gains vs baseline
+- [ ] Train sparse autoencoders on the model's activations
+- [ ] Find + ablate reasoning features
+- [ ] Write it up
+
+## License
+
+Apache 2.0
